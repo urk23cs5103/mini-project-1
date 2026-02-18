@@ -1,0 +1,202 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SafeRoute AI - Accident Detection System</title>
+    <link rel="stylesheet" href="style.css">
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+</head>
+<body>
+
+    <!-- Header -->
+    <header class="header">
+        <div class="container">
+            <div class="header-content">
+                <div class="logo">
+                    <div class="logo-icon">🛡️</div>
+                    <div class="logo-text">
+                        <h1>SafeRoute AI</h1>
+                        <p>Real-time Accident Detection System</p>
+                    </div>
+                </div>
+                <div class="header-stats">
+                    <div class="stat-item">
+                        <div class="stat-value" id="totalHotspots">0</div>
+                        <div class="stat-label">Hotspots Tracked</div>
+                    </div>
+                    <div class="stat-item">
+                        <div class="stat-value" id="totalPredictions">0</div>
+                        <div class="stat-label">AI Predictions</div>
+                    </div>
+                    <div class="stat-item">
+                        <div class="ai-status">
+                            <div class="pulse-dot"></div>
+                            <span id="aiStatusText">AI Model Ready</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <div class="container">
+
+        <!-- SEARCH INPUT SECTION -->
+        <div class="search-section">
+            <div class="search-wrapper">
+                <div class="search-title">🔍 Search any place in India to analyse road accident risk</div>
+                <div class="search-row">
+                    <div class="search-input-wrap">
+                        <span class="icon">📍</span>
+                        <input
+                            type="text"
+                            id="placeInput"
+                            placeholder="e.g. Coimbatore, Avinashi Road, Silk Board Bengaluru, NH-44 Delhi..."
+                            onkeydown="if(event.key==='Enter') searchByPlace()"
+                            autocomplete="off"
+                        />
+                    </div>
+                    <button class="search-btn" id="searchBtn" onclick="searchByPlace()">
+                        🔍 Analyse Risk
+                    </button>
+                </div>
+                <div class="search-filters">
+                    <div class="filter-group">
+                        <div class="filter-label">🌧 Weather Severity</div>
+                        <select id="weatherSelect">
+                            <option value="0">0 — Clear / Sunny</option>
+                            <option value="1">1 — Cloudy</option>
+                            <option value="2" selected>2 — Light Rain</option>
+                            <option value="3">3 — Heavy Rain</option>
+                            <option value="4">4 — Fog / Mist</option>
+                            <option value="5">5 — Extreme (Storm)</option>
+                        </select>
+                    </div>
+                    <div class="filter-group">
+                        <div class="filter-label">🚗 Traffic Density (0–100)</div>
+                        <div class="search-input-wrap">
+                            <span class="icon">🚦</span>
+                            <input type="number" id="trafficInput" value="60" min="0" max="100" placeholder="Traffic 0-100" />
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Alert Banner -->
+        <div class="alert-banner" id="alertBanner">
+            <div class="alert-content">
+                <span class="alert-icon">✅</span>
+                <div class="alert-text">
+                    <div class="alert-title">Search a location above to begin AI risk analysis</div>
+                    <div class="alert-message">Or click anywhere on the map · GPS auto-detects your location</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Dashboard Grid -->
+        <div class="dashboard-grid">
+            <div class="dashboard-column">
+
+                <div class="card">
+                    <div class="card-header">
+                        <h2>📍 Your Location</h2>
+                        <button class="btn-primary" onclick="updateLocation()">🔄 Update GPS</button>
+                    </div>
+                    <div class="location-display" id="currentLocation">
+                        <div style="color:var(--muted);font-family:var(--font-m);font-size:0.8rem">Detecting GPS...</div>
+                    </div>
+                    <div style="padding:0 1.2rem 1rem">
+                        <button class="btn-secondary" onclick="toggleRealTimeTracking()">
+                            <span id="trackingText">▶️ Start Real-Time Tracking</span>
+                        </button>
+                    </div>
+                </div>
+
+                <div class="card">
+                    <div class="card-header"><h2>🧠 AI Risk Analysis</h2></div>
+                    <div class="risk-score-container">
+                        <div class="risk-score-label">Current Risk Score</div>
+                        <div class="risk-score" id="aiRiskScore">--/100</div>
+                        <div class="risk-meter"><div class="risk-fill" id="riskFill"></div></div>
+                        <div class="risk-level" id="riskLevel">SEARCH A PLACE TO START</div>
+                    </div>
+                    <div class="info-grid">
+                        <div class="info-item">
+                            <div class="info-label">🎯 Nearest Danger</div>
+                            <div class="info-value" id="nearestDanger">—</div>
+                        </div>
+                        <div class="info-item">
+                            <div class="info-label">⚠️ Nearby Hotspots</div>
+                            <div class="info-value"><span id="dangerCount">0</span> within 10km</div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="card">
+                    <div class="card-header"><h2>🤖 ML Model Performance</h2></div>
+                    <div class="confidence-meter">
+                        <div class="confidence-label">
+                            <span>Prediction Confidence</span>
+                            <span id="confidenceValue">—</span>
+                        </div>
+                        <div class="confidence-bar"><div class="confidence-fill" id="confidenceFill"></div></div>
+                    </div>
+                    <div class="model-stats">
+                        <div class="model-stat"><span>📊</span><span id="modelAccuracy">Accuracy: —</span></div>
+                        <div class="model-stat"><span>⏱️</span><span id="lastPrediction">Last: —</span></div>
+                    </div>
+                </div>
+
+            </div>
+
+            <div class="dashboard-column map-column">
+                <div class="card map-card">
+                    <div class="card-header">
+                        <h2>🗺️ Live Accident Hotspot Map</h2>
+                        <div class="map-legend">
+                            <span class="legend-item"><span class="legend-dot critical"></span> Critical</span>
+                            <span class="legend-item"><span class="legend-dot high"></span> High</span>
+                            <span class="legend-item"><span class="legend-dot moderate"></span> Moderate</span>
+                            <span class="legend-item"><span class="legend-dot safe"></span> Safe</span>
+                        </div>
+                    </div>
+                    <div id="map"></div>
+                </div>
+            </div>
+        </div>
+
+        <div class="card recommendations-card">
+            <div class="card-header">
+                <h2>💡 AI-Generated Safety Recommendations</h2>
+                <div class="last-updated">Last updated: <span id="lastUpdated">—</span></div>
+            </div>
+            <div class="recommendations-grid" id="recommendationsGrid">
+                <div class="recommendation-card">
+                    <div class="recommendation-icon">🔄</div>
+                    <div class="recommendation-text">Search a location above to get AI safety recommendations.</div>
+                </div>
+            </div>
+        </div>
+
+        <div class="card section-gap">
+            <div class="card-header"><h2>📊 Accident Hotspot Database — All India</h2></div>
+            <div class="zones-grid" id="zonesGrid">
+                <div class="loading">
+                    <div class="spinner"></div>
+                    <p>Loading data from AI backend...</p>
+                </div>
+            </div>
+        </div>
+
+        <footer class="footer">
+            <p>🚀 SafeRoute AI — IEEE Final Year Project 2025</p>
+            <p>⚡ Real-time GPS &nbsp;·&nbsp; 🧠 AI Risk Prediction &nbsp;·&nbsp; 📊 25 Cities Across India</p>
+        </footer>
+    </div>
+
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+    <script src="app.js"></script>
+</body>
+</html>
